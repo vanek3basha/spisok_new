@@ -27,7 +27,7 @@ struct list_t
     shablon_stack_t<size_t>* stack_of_delete_elem;
 };
 
-#define EMPTY_STACK_MARKER ((size_t) - 1)
+#define EMPTY_STACK_MARKER ((size_t) -1)
 //указывает на несуществующий индекс 
 //чтобы понять что стек свободных значений пуст
 template <typename elem_list_T>
@@ -51,6 +51,6 @@ list_error_t list_delete_elem(list_t<elem_list_T>* list, size_t index_of_delete_
 template <typename elem_list_T>
 list_error_t list_realloc(list_t<elem_list_T>* list, size_t new_capacity);
 
-#include "hpp/spisok_baza.hpp"
+#include "hpp/spisok_func.hpp"
 
 #endif
