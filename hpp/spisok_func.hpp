@@ -38,9 +38,10 @@ list_t<elem_list_T>* list_new(size_t capacity)
     list->size     =        0;
     list->capacity = capacity;
 
-    list->stack_of_delete_elem = SH_STACK_INIT(size_t, NEW_STACK_OF_DELETE_ELEM_CAPACITY);
+    list->stack_of_delete_elem = NULL;
+    // list->stack_of_delete_elem = SH_STACK_INIT(size_t, NEW_STACK_OF_DELETE_ELEM_CAPACITY);
 
-    SH_STACK_PUSH(EMPTY_STACK_MARKER, list->stack_of_delete_elem);
+    // SH_STACK_PUSH(EMPTY_STACK_MARKER, list->stack_of_delete_elem);
 
     return list;
 }
@@ -49,8 +50,10 @@ template <typename elem_list_T>
 list_error_t list_free(list_t<elem_list_T>* list)
 {
     // printf("here\n");
+    if(list->stack_of_delete_elem != NULL)
+    {
     SH_STACK_FREE(list->stack_of_delete_elem);
-
+    }
     list->size     = 0;   list->capacity = 0;
 
     free(list->next);
@@ -95,16 +98,25 @@ list_error_t list_push_to_the_beginning(list_t<elem_list_T>* list, elem_list_T n
 template <typename elem_list_T>
 list_error_t list_push_to_the_ending(list_t<elem_list_T>* list, elem_list_T new_data)
 {
-    size_t push_index = SH_STACK_POP(list->stack_of_delete_elem);
-
-    if(push_index == EMPTY_STACK_MARKER)
+    size_t push_index = 0;
+    
+    if(list->stack_of_delete_elem != NULL)
+    {
+        push_index = SH_STACK_POP(list->stack_of_delete_elem);
+        if(list->stack_of_delete_elem->size_of_sh_stack == 0)
+        {
+            SH_STACK_FREE(list->stack_of_delete_elem);
+            list->stack_of_delete_elem = NULL;
+        }
+    }
+    else
     {
         push_index = list->size;
+        
         if(list->size + 1 >= list->capacity)
         {
             list_realloc(list, list->capacity * 2);
         }
-        SH_STACK_PUSH(EMPTY_STACK_MARKER, list->stack_of_delete_elem);
     }
 
     size_t index_pref = list->pref[list->first];
@@ -153,6 +165,12 @@ list_error_t list_push_before_selected_index(list_t<elem_list_T>*list, elem_list
 template <typename elem_list_T>
 list_error_t list_delete_elem(list_t<elem_list_T>* list, size_t index_of_delete_elem)
 {
+    // printf(("here\n"));
+    if(list->stack_of_delete_elem == NULL)
+    {
+        list->stack_of_delete_elem = SH_STACK_INIT(size_t, NEW_STACK_OF_DELETE_ELEM_CAPACITY);
+    }
+    
     SH_STACK_PUSH(index_of_delete_elem, list->stack_of_delete_elem);
 
     
@@ -203,11 +221,14 @@ list_error_t list_realloc(list_t<elem_list_T>* list, size_t new_capacity)
     }
 
     // printf("here realloc\n");
-    list->stack_of_delete_elem = SH_STACK_REALLOC(list->stack_of_delete_elem, new_capacity);
-    if(list->stack_of_delete_elem == NULL)
+    if(list->stack_of_delete_elem != NULL)
     {
-        perror("LIST_STACK_DLT_ELM AFTER REALLOC IS NULL\n");
-        return LIST_STK_DLT_ELM_AFTER_RLC_NULL_ERR;
+        list->stack_of_delete_elem = SH_STACK_REALLOC(list->stack_of_delete_elem, new_capacity);
+        if(list->stack_of_delete_elem == NULL)
+        {
+            perror("LIST_STACK_DLT_ELM AFTER REALLOC IS NULL\n");
+            return LIST_STK_DLT_ELM_AFTER_RLC_NULL_ERR;
+        }
     }
     return NOT_ERROR_LIST;
 }
